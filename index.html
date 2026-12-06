@@ -431,19 +431,22 @@ function syncMotion(){
   else frame=requestAnimationFrame(animate);
 }
 let resizePending=0;
+function renderCanvases(){
+  const ratio=Math.min(devicePixelRatio||1,2);
+  const w=Math.max(size.width,Math.round(world.clientWidth*ratio));
+  const h=Math.round(w*size.height/size.width);
+  for(const {ctx} of [base,fx]){
+    ctx.canvas.width=w;ctx.canvas.height=h;ctx.setTransform(w/size.width,0,0,h/size.height,0,0);
+  }
+  paintRoom();
+  drawEffects(effectsTime);
+}
 function resizeCanvases(){
   cancelAnimationFrame(resizePending);
-  resizePending=requestAnimationFrame(()=>{
-    const ratio=Math.min(devicePixelRatio||1,2);
-    const w=Math.max(size.width,Math.round(world.clientWidth*ratio));
-    const h=Math.round(w*size.height/size.width);
-    for(const {ctx} of [base,fx]){
-      ctx.canvas.width=w;ctx.canvas.height=h;ctx.setTransform(w/size.width,0,0,h/size.height,0,0);
-    }
-    paintRoom();
-    drawEffects(effectsTime);
-  });
+  resizePending=requestAnimationFrame(renderCanvases);
 }
+// Draw immediately so the room appears on first load without waiting for a frame callback.
+renderCanvases();
 new ResizeObserver(resizeCanvases).observe(stage);
 motionPreference.addEventListener('change',syncMotion);
 syncMotion();
